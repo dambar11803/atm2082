@@ -1,0 +1,282 @@
+{% extends 'atm_management/base.html' %}
+
+{% block title %}Dashboard - ATM Card Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        border-left: 4px solid;
+        transition: all 0.3s ease;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    
+    .activity-item {
+        padding: 10px 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+    
+    .quick-action-card {
+        text-align: center;
+        padding: 1.5rem;
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: block;
+        color: inherit;
+    }
+    
+    .quick-action-card:hover {
+        border-color: #667eea;
+        background-color: #f8f9ff;
+        transform: translateY(-3px);
+        color: inherit;
+    }
+    
+    .quick-action-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        color: #667eea;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Page Title -->
+    <div class="mb-4">
+        <h3><i class="fas fa-tachometer-alt"></i> Dashboard</h3>
+        {% comment %} <p class="text-muted">Overview of ATM card management system</p> {% endcomment %}
+        <hr color="red">
+       
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stat-card" style="border-left-color: #667eea;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">Total Cards</h6>
+                    <h2 class="mb-0">{{ stats.total_cards }}</h2>
+                    <small class="text-success">
+                        <i class="fas fa-arrow-up"></i> {{ stats.new_this_month }} this month
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stat-card" style="border-left-color: #28a745;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">New Cards</h6>
+                    <h2 class="mb-0">{{ stats.new_cards }}</h2>
+                    <small class="text-muted">{{ stats.new_percentage }}% of total</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stat-card" style="border-left-color: #007bff;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">Re-Issued</h6>
+                    <h2 class="mb-0">{{ stats.reissued_cards }}</h2>
+                    <small class="text-muted">{{ stats.reissued_percentage }}% of total</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stat-card" style="border-left-color: #fd7e14;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">Re-PIN</h6>
+                    <h2 class="mb-0">{{ stats.repin_cards }}</h2>
+                    <small class="text-muted">{{ stats.repin_percentage }}% of total</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Row -->
+    <div class="row mb-4">
+        <!-- Recent Activity -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i> Recent Cards
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_cards %}
+                        {% for card in recent_cards %}
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>{{ card.client_name }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ card.get_masked_card_number }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="status-badge status-{{ card.card_status }}">
+                                        {{ card.get_card_status_display }}
+                                    </span>
+                                    <br>
+                                    <small class="text-muted">{{ card.created_date|timesince }} ago</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="text-center mt-3">
+                            <a href="{% url 'card_list' %}" class="btn btn-sm btn-outline-primary">
+                                View All Cards <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-3x mb-2"></i>
+                            <p>No cards yet</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt"></i> Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <a href="{% url 'add_new_card' %}" class="quick-action-card">
+                                <div class="quick-action-icon">
+                                    <i class="fas fa-plus-circle"></i>
+                                </div>
+                                <h6 class="mb-0">Add Card</h6>
+                            </a>
+                        </div>
+                        
+                        <div class="col-6 mb-3">
+                            <a href="{% url 'card_list' %}" class="quick-action-card">
+                                <div class="quick-action-icon">
+                                    <i class="fas fa-list"></i>
+                                </div>
+                                <h6 class="mb-0">View All</h6>
+                            </a>
+                        </div>
+                        
+                        <div class="col-6 mb-3">
+                            <a href="{% url 'import_cards' %}" class="quick-action-card">
+                                <div class="quick-action-icon">
+                                    <i class="fas fa-file-import"></i>
+                                </div>
+                                <h6 class="mb-0">Import</h6>
+                            </a>
+                        </div>
+                        
+                        <div class="col-6 mb-3">
+                            <a href="{% url 'download_template' %}" class="quick-action-card">
+                                <div class="quick-action-icon">
+                                    <i class="fas fa-download"></i>
+                                </div>
+                                <h6 class="mb-0">Template</h6>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Time-based Statistics -->
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-day fa-3x text-primary mb-3"></i>
+                    <h6 class="text-muted">Today</h6>
+                    <h2 class="mb-0">{{ stats.today_cards }}</h2>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-week fa-3x text-success mb-3"></i>
+                    <h6 class="text-muted">This Week</h6>
+                    <h2 class="mb-0">{{ stats.week_cards }}</h2>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-alt fa-3x text-info mb-3"></i>
+                    <h6 class="text-muted">This Month</h6>
+                    <h2 class="mb-0">{{ stats.month_cards }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card Status Summary -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar"></i> Card Status Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded" style="background-color: rgba(40, 167, 69, 0.1);">
+                                <h3 class="text-success mb-1">{{ stats.new_cards }}</h3>
+                                <p class="text-muted mb-0">New Cards</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded" style="background-color: rgba(0, 123, 255, 0.1);">
+                                <h3 class="text-primary mb-1">{{ stats.reissued_cards }}</h3>
+                                <p class="text-muted mb-0">Re-Issued</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded" style="background-color: rgba(253, 126, 20, 0.1);">
+                                <h3 class="text-warning mb-1">{{ stats.repin_cards }}</h3>
+                                <p class="text-muted mb-0">Re-PIN</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded" style="background-color: rgba(111, 66, 193, 0.1);">
+                                <h3 style="color: #6f42c1;" class="mb-1">{{ stats.renew_cards }}</h3>
+                                <p class="text-muted mb-0">Renew</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- No charts needed for simple dashboard -->
+{% endblock %}

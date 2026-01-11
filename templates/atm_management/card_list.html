@@ -1,0 +1,251 @@
+{% extends 'atm_management/base.html' %}
+
+{% block title %}{{ title }} - ATM Card Management{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-list"></i> ATM Card List</h2>
+            <p class="text-muted mb-0">Manage and view all ATM card records</p>
+        </div>
+        <a href="{% url 'add_new_card' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Card
+        </a>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small text-muted">Search</label>
+                    {{ search_form.search_query }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Card Type</label>
+                    {{ search_form.card_status }}
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Batch No</label>
+                    {{ search_form.batch_no }}
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cards Table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            {% if cards %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0 table-bordered table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 50px;">SN</th>
+                            <th>Client Name</th>
+                            <th>Account Number</th>
+                            <th>Card Type</th>
+                            <th class="text-center">Batch No</th>
+                            <th class="text-center">Action Status</th>
+                            <th class="text-center">Delivered Date</th>
+                            <th class="text-center" style="width: 180px;">Operations</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for card in cards %}
+                        <tr>
+                            <td class="text-center">{{ forloop.counter }}</td>
+                            <td>{{ card.client_name }}</td>
+                            <td>{{ card.account_number }}</td>
+                            <td>
+                                <span class="badge bg-info text-white">
+                                    {{ card.get_card_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-center">{{ card.batch_no }}</td>
+                            <td class="text-center">
+                                {% if card.card_action == 'not_acknowledged' %}
+                                    <span class="badge bg-secondary">Not Acknowledged</span>
+                                {% elif card.card_action == 'acknowledged' %}
+                                    <span class="badge bg-warning text-dark">Acknowledged</span>
+                                {% elif card.card_action == 'delivered' %}
+                                    <span class="badge bg-success">Delivered</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if card.card_delivered_date %}
+                                    {{ card.card_delivered_date|date:"M d, Y" }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="d-inline-flex gap-1">
+                                    <!-- Acknowledge Button -->
+                                    {% if card.card_action != 'delivered' %}
+                                        <a href="{% url 'acknowledge_card' card.pk %}" 
+                                           class="btn btn-warning btn-sm {% if card.card_action == 'acknowledged' %}disabled{% endif %}" 
+                                           title="Acknowledge"
+                                           onclick="return confirm('Acknowledge this card?');">
+                                            <i class="fas fa-check"></i>
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <!-- Deliver Button -->
+                                    {% if card.card_action != 'delivered' %}
+                                        <a href="{% url 'deliver_card' card.pk %}" 
+                                           class="btn btn-success btn-sm"
+                                           title="Deliver" 
+                                           onclick="return confirm('Deliver this card?');">
+                                            <i class="fas fa-truck"></i>
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <!-- View Button -->
+                                    <a href="{% url 'card_detail' card.pk %}" 
+                                       class="btn btn-info btn-sm"
+                                       title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    
+                                    <!-- Edit Button -->
+                                    <a href="{% url 'edit_card' card.pk %}" 
+                                       class="btn btn-primary btn-sm"
+                                       title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if cards.has_other_pages %}
+            <div class="card-footer bg-light">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        {% if cards.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ cards.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </span>
+                        </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">
+                                Page {{ cards.number }} of {{ cards.paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if cards.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ cards.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No ATM cards found</h5>
+                <p class="text-muted">Start by adding a new ATM card record.</p>
+                <a href="{% url 'add_new_card' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add New Card
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Smaller table font size */
+    .table-sm {
+        font-size: 0.85rem;
+    }
+    
+    .table-sm th {
+        font-weight: 600;
+        font-size: 0.875rem;
+        vertical-align: middle;
+    }
+    
+    .table-sm td {
+        font-weight: normal;
+        vertical-align: middle;
+    }
+    
+    /* Remove bold from badges */
+    .badge {
+        font-weight: normal;
+        font-size: 0.75rem;
+        padding: 0.35em 0.65em;
+    }
+    
+    /* Button styling */
+    .btn-sm {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .btn-sm.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+    
+    /* Card shadows */
+    .shadow-sm {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+    }
+    
+    /* Search form labels */
+    .form-label.small {
+        margin-bottom: 0.25rem;
+        font-size: 0.875rem;
+    }
+    
+    /* Table striping */
+    .table-striped tbody tr:nth-of-type(odd) {
+        background-color: rgba(0, 0, 0, 0.02);
+    }
+    
+    /* Hover effect */
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+    
+    /* Button gap */
+    .d-inline-flex.gap-1 {
+        gap: 0.25rem;
+    }
+</style>
+{% endblock %}

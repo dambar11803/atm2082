@@ -1,0 +1,110 @@
+{% extends 'atm_management/base.html' %}
+
+{% block title %}{{ title }} - ATM Card Management{% endblock %}
+
+{% block content %}
+
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            
+
+            <!-- Upload Form Card -->
+            <div class="card my-5">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-upload"></i> Upload Excel File
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.excel_file.id_for_label }}" class="form-label">
+                                <i class="fas fa-file-excel"></i> {{ form.excel_file.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.excel_file }}
+                            {% if form.excel_file.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ form.excel_file.errors }}
+                                </div>
+                            {% endif %}
+                            {% if form.excel_file.help_text %}
+                                <small class="form-text text-muted d-block mt-1">
+                                    {{ form.excel_file.help_text }}
+                                </small>
+                            {% endif %}
+                        </div>
+
+                        
+
+                        <hr class="my-4">
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'card_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-upload"></i> Upload and Import
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!--sample file-->
+            <h6 class="fw-bold pt-5">Sample Data:</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Client Name</th>
+                                    <th>ATM Card Number</th>
+                                    <th>Account Number</th>
+                                    <th>Card Status</th>
+                                    <th>Batch Number</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>John Doe</td>
+                                    <td>1234567812345678</td>
+                                    <td>1234567890</td>
+                                    <td>new</td>
+                                    <td>BATCH001</td>
+                                </tr>
+                                <tr>
+                                    <td>Jane Smith</td>
+                                    <td>8765432187654321</td>
+                                    <td>9876543210</td>
+                                    <td>re-issue</td>
+                                    <td>BATCH001</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'download_template' %}" class="btn btn-success">
+                            <i class="fas fa-download"></i> Download Sample Template
+                        </a>
+                    </div>
+
+            <!-- Statistics Card (if any imports exist) -->
+            
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Show file name when selected
+    document.querySelector('input[type="file"]').addEventListener('change', function(e) {
+        const fileName = e.target.files[0]?.name || 'No file chosen';
+        console.log('Selected file:', fileName);
+    });
+</script>
+{% endblock %}
