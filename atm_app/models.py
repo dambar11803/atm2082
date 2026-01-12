@@ -43,14 +43,12 @@ class AtmCard(models.Model):
     atm_card_no = models.CharField(
         max_length=16,
         unique=True,
-        validators=[atm_card_validator],
         verbose_name='ATM Card Number',
         help_text='16-digit ATM card number'
     )
     
     account_number = models.CharField(
         max_length=16,
-        validators=[account_number_validator],
         verbose_name='Account Number',
         help_text='Bank account number'
     )

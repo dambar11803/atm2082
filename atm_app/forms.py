@@ -118,7 +118,7 @@ class CardSearchForm(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Search by client name, card number, or account number...'
+            'placeholder': 'client name, card number, or account number...'
         })
     )
     
@@ -134,7 +134,7 @@ class CardSearchForm(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Filter by batch number'
+            'placeholder': 'sequence number'
         })
     )
 

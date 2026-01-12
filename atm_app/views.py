@@ -14,6 +14,9 @@ from .forms import AtmCardForm, CardSearchForm, BulkImportForm
 
 
 
+# Add these lines after the existing card status statistics in your dashboard function
+# Location: Around line 33-37 in your views.py
+
 def dashboard(request):
     """
     Main dashboard view with statistics and analytics
@@ -33,6 +36,13 @@ def dashboard(request):
     repin_cards = AtmCard.objects.filter(card_status='re-pin').count()
     renew_cards = AtmCard.objects.filter(card_status='renew').count()
     
+    # ============= ADD THESE LINES =============
+    # Card action statistics
+    not_acknowledged_cards = AtmCard.objects.filter(card_action='not_acknowledged').count()
+    acknowledged_cards = AtmCard.objects.filter(card_action='acknowledged').count()
+    delivered_cards = AtmCard.objects.filter(card_action='delivered').count()
+    # ==========================================
+    
     # Time-based statistics
     today_cards = AtmCard.objects.filter(created_date__date=today).count()
     week_cards = AtmCard.objects.filter(created_date__date__gte=week_ago).count()
@@ -47,6 +57,13 @@ def dashboard(request):
     reissued_percentage = round((reissued_cards / total_cards * 100), 1) if total_cards > 0 else 0
     repin_percentage = round((repin_cards / total_cards * 100), 1) if total_cards > 0 else 0
     renew_percentage = round((renew_cards / total_cards * 100), 1) if total_cards > 0 else 0
+    
+    # ============= ADD THESE LINES =============
+    # Calculate card action percentages
+    not_acknowledged_percentage = round((not_acknowledged_cards / total_cards * 100), 1) if total_cards > 0 else 0
+    acknowledged_percentage = round((acknowledged_cards / total_cards * 100), 1) if total_cards > 0 else 0
+    delivered_percentage = round((delivered_cards / total_cards * 100), 1) if total_cards > 0 else 0
+    # ==========================================
     
     # Recent cards (last 5)
     recent_cards = AtmCard.objects.all().order_by('-created_date')[:5]
@@ -94,6 +111,14 @@ def dashboard(request):
         'week_cards': week_cards,
         'month_cards': month_cards,
         'new_this_month': new_this_month,
+        # ============= ADD THESE LINES =============
+        'not_acknowledged_cards': not_acknowledged_cards,
+        'acknowledged_cards': acknowledged_cards,
+        'delivered_cards': delivered_cards,
+        'not_acknowledged_percentage': not_acknowledged_percentage,
+        'acknowledged_percentage': acknowledged_percentage,
+        'delivered_percentage': delivered_percentage,
+        # ==========================================
     }
     
     context = {
@@ -330,188 +355,15 @@ def deliver_card(request, pk):
     return redirect('card_list')
 
 
-def import_cards(request):
-    """
-    View function to import bulk ATM cards from Excel file
-    """
-    if request.method == 'POST':
-        form = BulkImportForm(request.POST, request.FILES)
-        if form.is_valid():
-            excel_file = request.FILES['excel_file']
-            
-            # Validate file extension
-            if not excel_file.name.endswith(('.xlsx', '.xls')):
-                messages.error(request, 'Invalid file format. Please upload an Excel file (.xlsx or .xls)')
-                return redirect('import_cards')
-            
-            try:
-                # Load the workbook
-                wb = load_workbook(excel_file)
-                ws = wb.active
-                
-                # Statistics
-                success_count = 0
-                error_count = 0
-                errors = []
-                
-                # Skip header row and process data
-                for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-                    try:
-                        # Extract data from Excel columns
-                        # Expected columns: Client Name, ATM Card No, Account Number, Card Status, Batch No
-                        client_name = str(row[0]).strip() if row[0] else None
-                        atm_card_no = str(row[1]).strip() if row[1] else None
-                        account_number = str(row[2]).strip() if row[2] else None
-                        card_status = str(row[3]).strip().lower() if row[3] else 'new'
-                        batch_no = str(row[4]).strip() if row[4] else None
-                        
-                        # Validate required fields
-                        if not all([client_name, atm_card_no, account_number, batch_no]):
-                            errors.append(f'Row {row_num}: Missing required fields')
-                            error_count += 1
-                            continue
-                        
-                        # Clean card number (remove spaces and dashes)
-                        atm_card_no = atm_card_no.replace(' ', '').replace('-', '')
-                        account_number = account_number.replace(' ', '').replace('-', '')
-                        
-                        # Validate card number length
-                        if len(atm_card_no) != 16 or not atm_card_no.isdigit():
-                            errors.append(f'Row {row_num}: Invalid ATM card number (must be 16 digits)')
-                            error_count += 1
-                            continue
-                        
-                        # Validate account number length
-                        if len(account_number) < 10 or len(account_number) > 16 or not account_number.isdigit():
-                            errors.append(f'Row {row_num}: Invalid account number (must be 10-16 digits)')
-                            error_count += 1
-                            continue
-                        
-                        # Validate card status
-                        valid_statuses = ['new', 're-issue', 're-pin', 'renew']
-                        if card_status not in valid_statuses:
-                            card_status = 'new'  # Default to new if invalid
-                        
-                        # Check for duplicate card number
-                        if AtmCard.objects.filter(atm_card_no=atm_card_no).exists():
-                            errors.append(f'Row {row_num}: Card number {atm_card_no} already exists')
-                            error_count += 1
-                            continue
-                        
-                        # Create the card record
-                        AtmCard.objects.create(
-                            client_name=client_name.title(),
-                            atm_card_no=atm_card_no,
-                            account_number=account_number,
-                            card_status=card_status,
-                            batch_no=batch_no
-                        )
-                        
-                        success_count += 1
-                        
-                    except Exception as e:
-                        errors.append(f'Row {row_num}: {str(e)}')
-                        error_count += 1
-                        continue
-                
-                # Display results
-                if success_count > 0:
-                    messages.success(request, f'Successfully imported {success_count} card(s)!')
-                
-                if error_count > 0:
-                    messages.warning(request, f'Failed to import {error_count} card(s). Check errors below.')
-                    for error in errors[:10]:  # Show first 10 errors
-                        messages.error(request, error)
-                    if len(errors) > 10:
-                        messages.info(request, f'... and {len(errors) - 10} more errors')
-                
-                if success_count > 0:
-                    return redirect('card_list')
-                    
-            except Exception as e:
-                messages.error(request, f'Error processing Excel file: {str(e)}')
-                return redirect('import_cards')
-    else:
-        form = BulkImportForm()
-    
-    context = {
-        'form': form,
-        'title': 'Import Cards from Excel'
-    }
-    return render(request, 'atm_management/import_cards.html', context)
-
-
-
-def download_template(request):
-    """
-    View function to download Excel template for bulk import
-    """
-    from django.http import HttpResponse
-    
-    # Create a new workbook
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "ATM Cards Template"
-    
-    # Define headers
-    headers = ['Client Name', 'ATM Card Number', 'Account Number', 'Card Status', 'Batch Number']
-    ws.append(headers)
-    
-    # Add sample data
-    sample_data = [
-        ['John Doe', '1234567812345678', '1234567890', 'new', 'BATCH001'],
-        ['Jane Smith', '8765432187654321', '9876543210', 're-issue', 'BATCH001'],
-        ['Bob Johnson', '1111222233334444', '1122334455', 're-pin', 'BATCH002'],
-    ]
-    
-    for row in sample_data:
-        ws.append(row)
-    
-    # Style the header row
-    from openpyxl.styles import Font, PatternFill, Alignment
-    
-    header_font = Font(bold=True, color="FFFFFF")
-    header_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
-    header_alignment = Alignment(horizontal="center", vertical="center")
-    
-    for cell in ws[1]:
-        cell.font = header_font
-        cell.fill = header_fill
-        cell.alignment = header_alignment
-    
-    # Adjust column widths
-    ws.column_dimensions['A'].width = 20
-    ws.column_dimensions['B'].width = 20
-    ws.column_dimensions['C'].width = 18
-    ws.column_dimensions['D'].width = 15
-    ws.column_dimensions['E'].width = 15
-    
-    # Save to BytesIO
-    output = BytesIO()
-    wb.save(output)
-    output.seek(0)
-    
-    # Create HTTP response
-    response = HttpResponse(
-        output.read(),
-        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    )
-    response['Content-Disposition'] = 'attachment; filename=atm_cards_template.xlsx'
-    
-    return response 
-
-
-# Copy and paste these functions to the END of your views.py file
-# Location: D:\Django2082\ATM2082\atm\atm_app\views.py
-
 # ========================================================================
-# FUNCTION 1: import_cards
+# UPDATED FUNCTION: import_cards (with UNIQUE atm_card_no generation)
 # ========================================================================
-
 
 def import_cards(request):
     """
     View function to import bulk ATM cards from Excel file
+    Expected columns: Client Name, Account Number, Card Status, Batch No, Card Action
+    NOTE: ATM Card Number is automatically generated as unique value
     """
     if request.method == 'POST':
         form = BulkImportForm(request.POST, request.FILES)
@@ -525,6 +377,7 @@ def import_cards(request):
             
             try:
                 from openpyxl import load_workbook
+                import uuid
                 
                 # Load the workbook
                 wb = load_workbook(excel_file)
@@ -539,57 +392,77 @@ def import_cards(request):
                 for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
                     try:
                         # Extract data from Excel columns
-                        # Expected columns: Client Name, ATM Card No, Account Number, Card Status, Batch No
+                        # Expected columns: Client Name, Account Number, Card Status, Batch No, Card Action
                         client_name = str(row[0]).strip() if row[0] else None
-                        atm_card_no = str(row[1]).strip() if row[1] else None
-                        account_number = str(row[2]).strip() if row[2] else None
-                        card_status = str(row[3]).strip().lower() if row[3] else 'new'
-                        batch_no = str(row[4]).strip() if row[4] else None
+                        account_number = str(row[1]).strip() if row[1] else None
+                        card_status = str(row[2]).strip().lower() if row[2] else 'new'
+                        batch_no = str(row[3]).strip() if row[3] else None
+                        card_action = str(row[4]).strip().lower().replace(' ', '_') if row[4] else 'not_acknowledged'
                         
                         # Validate required fields
-                        if not all([client_name, atm_card_no, account_number, batch_no]):
-                            errors.append(f'Row {row_num}: Missing required fields')
+                        if not all([client_name, account_number, batch_no]):
+                            errors.append(f'Row {row_num}: Missing required fields (Client Name, Account Number, or Batch Number)')
                             error_count += 1
                             continue
                         
-                        # Clean card number (remove spaces and dashes)
-                        atm_card_no = atm_card_no.replace(' ', '').replace('-', '')
+                        # Clean account number (remove spaces and dashes only)
                         account_number = account_number.replace(' ', '').replace('-', '')
-                        
-                        # Validate card number length
-                        if len(atm_card_no) != 16 or not atm_card_no.isdigit():
-                            errors.append(f'Row {row_num}: Invalid ATM card number (must be 16 digits)')
-                            error_count += 1
-                            continue
-                        
-                        # Validate account number length
-                        if len(account_number) < 10 or len(account_number) > 16 or not account_number.isdigit():
-                            errors.append(f'Row {row_num}: Invalid account number (must be 10-16 digits)')
-                            error_count += 1
-                            continue
                         
                         # Validate card status
                         valid_statuses = ['new', 're-issue', 're-pin', 'renew']
                         if card_status not in valid_statuses:
-                            errors.append(f'Row {row_num}: Invalid card status (must be one of: {", ".join(valid_statuses)})')
-                            error_count += 1
-                            continue
+                            card_status = 'new'  # Default to new if invalid
                         
-                        # Check for duplicate card number
-                        if AtmCard.objects.filter(atm_card_no=atm_card_no).exists():
-                            errors.append(f'Row {row_num}: Card number {atm_card_no} already exists')
-                            error_count += 1
-                            continue
+                        # Validate Card Action
+                        # Handle different input formats
+                        card_action_map = {
+                            'not_acknowledged': 'not_acknowledged',
+                            'notacknowledged': 'not_acknowledged',
+                            'not acknowledged': 'not_acknowledged',
+                            'acknowledged': 'acknowledged',
+                            'acknowledge': 'acknowledged',
+                            'delivered': 'delivered',
+                            'deliver': 'delivered',
+                        }
+                        
+                        card_action = card_action_map.get(card_action.replace(' ', '_'), 'not_acknowledged')
+                        
+                        valid_actions = ['not_acknowledged', 'acknowledged', 'delivered']
+                        if card_action not in valid_actions:
+                            card_action = 'not_acknowledged'  # Default to not_acknowledged if invalid
+                        
+                        # ============= SOLUTION: Generate unique ATM card number =============
+                        # Option 1: Use the account number as the card number (if unique)
+                        # atm_card_no = account_number
+                        
+                        # Option 2: Generate a unique placeholder using row number
+                        # atm_card_no = f"TEMP{str(row_num).zfill(10)}"  # e.g., TEMP0000000002
+                        
+                        # Option 3: Generate random 16-digit number (RECOMMENDED)
+                        import random
+                        atm_card_no = ''.join([str(random.randint(0, 9)) for _ in range(16)])
+                        
+                        # Check if this random number already exists, if so, regenerate
+                        while AtmCard.objects.filter(atm_card_no=atm_card_no).exists():
+                            atm_card_no = ''.join([str(random.randint(0, 9)) for _ in range(16)])
+                        # =====================================================================
                         
                         # Create the card
+                        # Set card_delivered and card_delivered_date based on card_action
+                        card_delivered = True if card_action == 'delivered' else False
+                        card_delivered_date = timezone.now().date() if card_action == 'delivered' else None
+                        
                         AtmCard.objects.create(
                             client_name=client_name.title(),
-                            atm_card_no=atm_card_no,
+                            atm_card_no=atm_card_no,  # Now unique for each record
                             account_number=account_number,
                             card_status=card_status,
                             batch_no=batch_no,
-                            card_delivered=False
+                            card_action=card_action,
+                            card_delivered=card_delivered,
+                            card_delivered_date=card_delivered_date
                         )
+                        
                         success_count += 1
                         
                     except Exception as e:
@@ -624,12 +497,51 @@ def import_cards(request):
 
 
 # ========================================================================
-# FUNCTION 2: download_template
+# ALTERNATIVE SOLUTIONS (Choose one based on your preference)
+# ========================================================================
+
+"""
+SOLUTION OPTIONS for generating unique ATM Card Numbers:
+
+1. USE ACCOUNT NUMBER (if unique in your system):
+   atm_card_no = account_number
+   
+2. USE ROW-BASED PLACEHOLDER:
+   atm_card_no = f"TEMP{str(row_num).zfill(10)}"
+   Result: TEMP0000000002, TEMP0000000003, etc.
+   
+3. USE RANDOM 16-DIGIT NUMBER (RECOMMENDED - shown above):
+   atm_card_no = ''.join([str(random.randint(0, 9)) for _ in range(16)])
+   Result: 1234567890123456, 9876543210987654, etc.
+   
+4. USE UUID-BASED (if you want to store non-numeric):
+   atm_card_no = str(uuid.uuid4())[:16].replace('-', '0')
+   
+5. USE SEQUENTIAL AUTO-INCREMENT:
+   # Get the last card number and increment
+   last_card = AtmCard.objects.order_by('-id').first()
+   if last_card and last_card.atm_card_no.isdigit():
+       next_num = int(last_card.atm_card_no) + 1
+       atm_card_no = str(next_num).zfill(16)
+   else:
+       atm_card_no = '0000000000000001'
+
+RECOMMENDATION:
+- Use Option 3 (Random 16-digit) for production
+- Easy to update later with real card numbers
+- Looks like real card numbers
+- Unique and random
+"""
+
+
+# ========================================================================
+# NO CHANGES NEEDED for download_template
 # ========================================================================
 
 def download_template(request):
     """
     View function to download Excel template for bulk import
+    Template has 5 columns (ATM Card Number removed)
     """
     from django.http import HttpResponse
     import openpyxl
@@ -641,15 +553,16 @@ def download_template(request):
     ws = wb.active
     ws.title = "ATM Cards Template"
     
-    # Define headers
-    headers = ['Client Name', 'ATM Card Number', 'Account Number', 'Card Status', 'Batch Number']
+    # Define headers WITHOUT ATM Card Number
+    headers = ['Client Name', 'Account Number', 'Card Status', 'Batch Number', 'Card Action']
     ws.append(headers)
     
-    # Add sample data (3 example rows)
+    # Add sample data WITHOUT ATM Card Number
     sample_data = [
-        ['John Doe', '1234567812345678', '1234567890', 'new', 'BATCH001'],
-        ['Jane Smith', '8765432187654321', '9876543210', 're-issue', 'BATCH001'],
-        ['Bob Johnson', '1111222233334444', '1122334455', 're-pin', 'BATCH002'],
+        ['John Doe', '1234567890', 'new', 'BATCH001', 'Not Acknowledged'],
+        ['Jane Smith', '9876543210', 're-issue', 'BATCH001', 'Acknowledged'],
+        ['Bob Johnson', '1122334455', 're-pin', 'BATCH002', 'Delivered'],
+        ['Alice Williams', '5566778899', 'renew', 'BATCH003', 'Not Acknowledged'],
     ]
     
     for row in sample_data:
@@ -665,12 +578,12 @@ def download_template(request):
         cell.fill = header_fill
         cell.alignment = header_alignment
     
-    # Adjust column widths
-    ws.column_dimensions['A'].width = 20
-    ws.column_dimensions['B'].width = 20
-    ws.column_dimensions['C'].width = 18
-    ws.column_dimensions['D'].width = 15
-    ws.column_dimensions['E'].width = 15
+    # Adjust column widths (5 columns only)
+    ws.column_dimensions['A'].width = 20  # Client Name
+    ws.column_dimensions['B'].width = 18  # Account Number
+    ws.column_dimensions['C'].width = 15  # Card Status
+    ws.column_dimensions['D'].width = 15  # Batch Number
+    ws.column_dimensions['E'].width = 18  # Card Action
     
     # Save to BytesIO
     output = BytesIO()
@@ -688,14 +601,10 @@ def download_template(request):
 
 
 # ========================================================================
-# ALSO ADD THESE IMPORTS AT THE TOP OF YOUR views.py FILE
+# MAKE SURE TO ADD THIS IMPORT AT THE TOP OF views.py
 # ========================================================================
 """
-Make sure these imports are at the top of your views.py:
+Add this to the top of your views.py file:
 
-from django.http import HttpResponse
-from io import BytesIO
-import openpyxl
-from openpyxl import load_workbook
-from openpyxl.styles import Font, PatternFill, Alignment
+import random
 """

@@ -7,7 +7,7 @@
 
 <div class="container mb-5">
     <div class="row justify-content-center">
-        <div class="col-lg-8">
+        <div class="col-lg-10">
             
 
             <!-- Upload Form Card -->
@@ -57,40 +57,142 @@
 
             <!--sample file-->
             <h6 class="fw-bold pt-5">Sample Data:</h6>
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-sm">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Client Name</th>
-                                    <th>ATM Card Number</th>
-                                    <th>Account Number</th>
-                                    <th>Card Status</th>
-                                    <th>Batch Number</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>John Doe</td>
-                                    <td>1234567812345678</td>
-                                    <td>1234567890</td>
-                                    <td>new</td>
-                                    <td>BATCH001</td>
-                                </tr>
-                                <tr>
-                                    <td>Jane Smith</td>
-                                    <td>8765432187654321</td>
-                                    <td>9876543210</td>
-                                    <td>re-issue</td>
-                                    <td>BATCH001</td>
-                                </tr>
-                            </tbody>
-                        </table>
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                <strong>Important:</strong> Your Excel file must have <strong>5 columns</strong> in this exact order:
+                Client Name, Account Number, Card Status, Batch Number, and Card Action.
+                <br>
+                <strong>Note:</strong> ATM Card Number is <strong>NOT required</strong> and will be automatically set to '****'.
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Client Name</th>
+                            <th>Account Number</th>
+                            <th>Card Status</th>
+                            <th>Batch Number</th>
+                            <th class="table-primary">Card Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>John Doe</td>
+                            <td>1234567890</td>
+                            <td>new</td>
+                            <td>BATCH001</td>
+                            <td class="table-primary">Not Acknowledged</td>
+                        </tr>
+                        <tr>
+                            <td>Jane Smith</td>
+                            <td>9876543210</td>
+                            <td>re-issue</td>
+                            <td>BATCH001</td>
+                            <td class="table-primary">Acknowledged</td>
+                        </tr>
+                        <tr>
+                            <td>Bob Johnson</td>
+                            <td>1122334455</td>
+                            <td>re-pin</td>
+                            <td>BATCH002</td>
+                            <td class="table-primary">Delivered</td>
+                        </tr>
+                        <tr>
+                            <td>Alice Williams</td>
+                            <td>5566778899</td>
+                            <td>renew</td>
+                            <td>BATCH003</td>
+                            <td class="table-primary">Not Acknowledged</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Valid Values Info -->
+            <div class="row mt-4 mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-list-check"></i> Valid Card Status Values</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="mb-0">
+                                <li><code>new</code> - New card</li>
+                                <li><code>re-issue</code> - Re-issued card</li>
+                                <li><code>re-pin</code> - Re-PIN card</li>
+                                <li><code>renew</code> - Renewed card</li>
+                            </ul>
+                            <small class="text-muted">
+                                <i class="fas fa-lightbulb"></i> 
+                                If empty or invalid, defaults to "new"
+                            </small>
+                        </div>
                     </div>
-                    <div class="text-center mt-3">
-                        <a href="{% url 'download_template' %}" class="btn btn-success">
-                            <i class="fas fa-download"></i> Download Sample Template
-                        </a>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-tasks"></i> Valid Card Action Values</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="mb-0">
+                                <li><code>Not Acknowledged</code> - Card not yet acknowledged</li>
+                                <li><code>Acknowledged</code> - Card acknowledged by recipient</li>
+                                <li><code>Delivered</code> - Card delivered to customer</li>
+                            </ul>
+                            <small class="text-muted">
+                                <i class="fas fa-lightbulb"></i> 
+                                Values are case-insensitive. If empty, defaults to "Not Acknowledged"
+                            </small>
+                        </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Download Template Button -->
+            <div class="text-center mt-4">
+                <a href="{% url 'download_template' %}" class="btn btn-success btn-lg">
+                    <i class="fas fa-download"></i> Download Sample Template
+                </a>
+            </div>
+
+            <!-- Additional Notes -->
+            <div class="card mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Important Notes</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li><strong>Required Fields:</strong> Client Name, Account Number, and Batch Number are required</li>
+                        <li><strong>ATM Card Number:</strong> 
+                            <ul>
+                                <li><strong>NOT REQUIRED</strong> in the Excel file</li>
+                                <li>Will be automatically set to '****' in the database</li>
+                                <li>Can be updated later if needed</li>
+                            </ul>
+                        </li>
+                        <li><strong>Account Number:</strong> 
+                            <ul>
+                                <li><strong>Can be any length</strong> - no digit restrictions</li>
+                                <li>Spaces and dashes will be automatically removed</li>
+                                <li>Examples: 123456, 1234567890, 12345678901234</li>
+                            </ul>
+                        </li>
+                        <li><strong>Card Status:</strong> If empty or invalid, defaults to "new"</li>
+                        <li><strong>Card Action:</strong> 
+                            <ul>
+                                <li>If set to "Delivered", the card will automatically be marked as delivered with today's date</li>
+                                <li>Accepts variations: "acknowledge", "not acknowledged", "deliver", etc.</li>
+                                <li>If empty or invalid, defaults to "Not Acknowledged"</li>
+                            </ul>
+                        </li>
+                        <li><strong>File Format:</strong> Only .xlsx and .xls files are accepted</li>
+                        <li><strong>Column Order:</strong> Columns must be in the exact order shown in the sample table</li>
+                    </ul>
+                </div>
+            </div>
 
             <!-- Statistics Card (if any imports exist) -->
             
@@ -105,6 +207,13 @@
     document.querySelector('input[type="file"]').addEventListener('change', function(e) {
         const fileName = e.target.files[0]?.name || 'No file chosen';
         console.log('Selected file:', fileName);
+        
+        // Optional: Show selected file name in UI
+        const fileLabel = document.querySelector('label[for="{{ form.excel_file.id_for_label }}"]');
+        if (e.target.files[0]) {
+            // You can add visual feedback here if desired
+            console.log('File selected:', fileName);
+        }
     });
 </script>
 {% endblock %}

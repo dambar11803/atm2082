@@ -104,6 +104,59 @@
         </div>
     </div>
 
+    <!-- ============= NEW SECTION: Card Action Statistics ============= -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tasks"></i> Card Action Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-lg-4 col-md-4 mb-3">
+                            <div class="card stat-card" style="border-left-color: #dc3545;">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-2">
+                                        <i class="fas fa-exclamation-circle"></i> Not Acknowledged
+                                    </h6>
+                                    <h2 class="mb-0 text-danger">{{ stats.not_acknowledged_cards }}</h2>
+                                    <small class="text-muted">{{ stats.not_acknowledged_percentage }}% of total</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-4 mb-3">
+                            <div class="card stat-card" style="border-left-color: #ffc107;">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-2">
+                                        <i class="fas fa-check-circle"></i> Acknowledged
+                                    </h6>
+                                    <h2 class="mb-0 text-warning">{{ stats.acknowledged_cards }}</h2>
+                                    <small class="text-muted">{{ stats.acknowledged_percentage }}% of total</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-4 mb-3">
+                            <div class="card stat-card" style="border-left-color: #28a745;">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-2">
+                                        <i class="fas fa-shipping-fast"></i> Delivered
+                                    </h6>
+                                    <h2 class="mb-0 text-success">{{ stats.delivered_cards }}</h2>
+                                    <small class="text-muted">{{ stats.delivered_percentage }}% of total</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ============= END: Card Action Statistics ============= -->
+
     <!-- Main Content Row -->
     <div class="row mb-4">
         <!-- Recent Activity -->
